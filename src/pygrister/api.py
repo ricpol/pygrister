@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import json as modjson # "json" is a common name for request params...
 import functools
+import mimetypes
 from pathlib import Path
 from urllib.parse import urlencode, quote
 from inspect import currentframe, getframeinfo
@@ -1964,7 +1965,12 @@ class GristApi:
         headers = dict()
         self.apicaller.request = None  # we must reset here, in case opening 
         self.apicaller.response = None # files throws an exception now:
-        fileobjs = [('upload', (str(f), open(f, 'rb'))) for f in filenames]
+
+        def mimetype(path: Path) -> str:
+            mime, _ = mimetypes.guess_type(path)
+            return mime or "application/octet-stream"
+
+        fileobjs = [('upload', (str(f), open(f, 'rb'), mimetype(f))) for f in filenames]
         try:
             st, res = self.apicaller.apicall(url, 'POST', headers=headers, 
                                           upload_files=fileobjs)
